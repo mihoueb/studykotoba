@@ -1,6 +1,5 @@
 
 
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -1164,13 +1163,21 @@ let qTimerSec=180, qTimerInterval=null;
 let qLvSelected=false, qTypeSelected=false;
 let quizLvFilter='all';
 
+// 和語クイズのレベルは「A1～A8」「A9～B4」にまとめる（NNなど、それ以外はそのまま）
+function quizLvGroup(lv){
+  const m=/^([AB])(\d+)$/.exec(lv||''); if(!m) return lv;
+  const n=Number(m[2]);
+  if(m[1]==='A') return n<=8?'A1～A8':'A9～B4';
+  return n<=4?'A9～B4':lv;
+}
+
 function buildQuizLvButtons(){
-  const lvs=['all',...[...new Set(WORDS.map(x=>x.lv).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))];
+  const lvs=['all',...[...new Set(WORDS.map(x=>quizLvGroup(x.lv)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))];
   const grid=document.getElementById('quiz-lv-grid'); if(!grid) return; grid.innerHTML='';
   lvs.forEach(lv=>{
     const sel=lv===quizLvFilter;
     const b=document.createElement('button');
-    const cnt=lv==='all'?WORDS.length:WORDS.filter(x=>x.lv===lv).length;
+    const cnt=lv==='all'?WORDS.length:WORDS.filter(x=>quizLvGroup(x.lv)===lv).length;
     b.style.cssText=`padding:10px 6px;border:none;border-radius:12px;font-family:'M PLUS Rounded 1c',sans-serif;font-size:.82rem;font-weight:800;cursor:pointer;text-align:center;box-shadow:var(--sh);transition:transform .15s;${sel?'background:linear-gradient(135deg,#f5a623,#f7c05a);color:white':'background:white;color:var(--deep)'}`;
     b.innerHTML=`${lv==='all'?'すべて':lv}<br><span style="font-size:.65rem;font-weight:400;opacity:.75">${cnt}語</span>`;
     b.onclick=()=>{
@@ -1208,7 +1215,7 @@ function updateQuizStartBtn(){
   }
 }
 function startQuizMode(){
-  const pool=quizLvFilter==='all'?WORDS.filter(w=>w.lv):WORDS.filter(w=>w.lv===quizLvFilter);
+  const pool=quizLvFilter==='all'?WORDS.filter(w=>w.lv):WORDS.filter(w=>quizLvGroup(w.lv)===quizLvFilter);
   if(pool.length<4){ showToast(`${quizLvFilter==='all'?'':quizLvFilter+'レベルの'}語句が少なすぎます`); return; }
   const filtered=qType==='ex'?pool.filter(w=>w.ex&&w.ex.trim()!==''):pool;
   if(filtered.length<4){ showToast(qType==='ex'?'例文のある語句が少なすぎます':'語句が少なすぎます'); return; }
